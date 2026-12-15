@@ -1,57 +1,166 @@
-# AppNetMap
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="AppNetMap icon">
+</p>
 
-Ứng dụng macOS cho biết mỗi app đang kết nối tới đâu (IP, tên máy, tổ chức, quốc gia), dùng bao nhiêu dữ liệu, và cho phép chặn IP.
+<h1 align="center">AppNetMap</h1>
 
-## Build và chạy
+<p align="center">
+  See which domains, IPs and countries every app on your Mac talks to, and block the ones you don't want.
+</p>
 
-Cần macOS 14 trở lên, Xcode và Python 3.
+<p align="center">
+  <a href="https://github.com/hant35/AppNetMap/releases/latest"><img src="https://img.shields.io/github/v/release/hant35/AppNetMap?label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14 or later">
+  <img src="https://img.shields.io/badge/Swift-5.10-orange" alt="Swift 5.10">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
 
-```bash
-./scripts/make-app.sh && open dist/AppNetMap.app
-```
+<p align="center">
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
+</p>
 
-Chạy test: `swift test` (test đọc gói tin thật chỉ chạy sau khi đã cấp quyền trong app)
+![AppNetMap overview: traffic totals, a world map of connections, the busiest apps and the domains in use](docs/overview.png)
 
-Icon app: `swift scripts/make_icon.swift` vẽ lại `Resources/AppIcon.icon` (dạng Icon Composer, macOS 26 trở lên tự thêm hiệu ứng Liquid Glass) và `Resources/AppIcon.icns` (cho macOS 14 và 15). `make-app.sh` dịch icon bằng `actool` khi build.
+## Features
 
-## Dữ liệu
+- **Per-app connections.** Every app, background agent and system process with network activity, with live download and upload rates.
+- **Real domain names.** Names come from the TLS and QUIC (HTTP/3) handshake and from DNS answers, so you see `tuoitre.vn` instead of the CDN's `static.vnpt.vn`. Names that are only a guess are shown in grey.
+- **Where it goes.** Organisation and country for each IP, from an offline database. Nothing is looked up online.
+- **World map** of all current connections, per app or for the whole Mac.
+- **Alerts** when an app connects to a domain or a country for the first time, as macOS notifications.
+- **Blocking** of individual IPs with the built-in packet filter (`pf`).
+- **History** of past connections, kept on your Mac for a period you choose.
+- Native SwiftUI interface with light and dark appearance.
 
-- **GeoIP:** DB-IP Lite (CC BY 4.0, https://db-ip.com), cập nhật hằng tháng. Để cập nhật, tải `dbip-country-lite-YYYY-MM.csv.gz` và `dbip-asn-lite-YYYY-MM.csv.gz` vào `data/geoip-src/`, xoá `Resources/geoip.bin` rồi build lại.
-- **Biên giới trên bản đồ:** Natural Earth (phạm vi công cộng) qua `world-atlas` 2.0.2, chuyển đổi bằng `scripts/build_map.py`.
-- **Dữ liệu của bạn** nằm ở `~/Library/Application Support/AppNetMap/` (lịch sử và danh sách chặn), không gửi đi đâu. App chỉ gửi truy vấn reverse DNS tới máy chủ DNS của máy; có thể tắt trong Cài đặt.
+![App detail: header with block button, totals and the connection table](docs/app-detail.png)
 
-## Domain lấy từ đâu
+> The interface is currently in Vietnamese. Translations are welcome.
 
-Theo thứ tự ưu tiên:
+## Install
 
-1. **SNI:** tên máy chủ app gửi khi mở kết nối HTTPS, đọc từ TLS ClientHello. Với TCP thì đọc thẳng; với QUIC (HTTP/3) thì giải mã gói Initial, vốn dùng khoá suy ra từ chính gói đó (RFC 9001, hỗ trợ QUIC v1 và v2).
-2. **DNS:** câu trả lời DNS gần nhất có chứa IP đó, lấy tên app đã hỏi (không phải tên CNAME của CDN).
-3. **Reverse DNS:** tên của chính IP, thường là nhà mạng hoặc CDN (vd. IP của tuoitre.vn ra `static.vnpt.vn`).
+1. Download `AppNetMap-<version>-macOS-arm64.zip` from [Releases](https://github.com/hant35/AppNetMap/releases/latest).
+2. Unzip it and move `AppNetMap.app` to `/Applications`.
+3. The app is signed ad hoc and not notarized, so macOS blocks it the first time. Open **System Settings → Privacy & Security** and click **Open Anyway**, or run:
 
-(1) và (2) đọc gói tin bằng libpcap (`Sources/AppNetMapCore/DomainSniffer.swift`). Bộ lọc trong kernel chỉ cho qua gói TCP tới cổng 443 có dữ liệu, gói QUIC long header tới cổng 443 (chỉ có trong lúc bắt tay) và câu trả lời DNS (UDP cổng 53); app chỉ giữ tên miền trong bộ nhớ. Để đọc được, app chuyển quyền sở hữu `/dev/bpf*` cho tài khoản của bạn (giống ChmodBPF của Wireshark), cần mật khẩu quản trị và phải làm lại sau mỗi lần khởi động máy. Trong lúc đó, các chương trình khác chạy dưới tài khoản của bạn cũng đọc được gói tin. Muốn trả quyền ngay:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/AppNetMap.app
+   ```
 
-```bash
-sudo chown root /dev/bpf*
-```
+4. To see domain names, click **Cho phép…** (Allow…) in the app and enter an administrator password. See [Permissions](#permissions).
 
-## Cách chặn hoạt động
+**Requirements:** macOS 14 Sonoma or later on Apple silicon. Intel Macs can [build from source](#build-from-source).
 
-App nạp quy tắc `pf` vào anchor riêng `com.apple/appnetmap`, không sửa `/etc/pf.conf`. macOS hỏi mật khẩu quản trị mỗi lần thay đổi.
+## How it works
 
-- `pf` không phân biệt app: IP bị chặn sẽ bị chặn cho **cả máy**.
-- "Chặn tất cả" chặn các IP internet app đang dùng. App chuyển sang IP khác thì phải bấm "Chặn thêm".
-- Quy tắc còn hiệu lực sau khi thoát app, mất khi khởi động lại máy; app sẽ nhắc áp dụng lại.
+### Connections
 
-Gỡ quy tắc bằng tay nếu cần:
+AppNetMap runs `nettop` every 2 seconds to list each process's sockets and byte counts, then groups processes by the app bundle they belong to.
+
+### Domain names
+
+For each remote IP, the name comes from the first source that has one:
+
+| Priority | Source | Notes |
+|---|---|---|
+| 1 | **TLS SNI** of that connection | The server name the app sent when opening HTTPS. For QUIC, the Initial packet is decrypted with the keys every client derives from it ([RFC 9001](https://www.rfc-editor.org/rfc/rfc9001), QUIC v1 and v2). |
+| 2 | **DNS answer** | The name the app asked for, not the CDN's CNAME. |
+| 3 | SNI seen on another connection to the same IP | A guess: shared CDN IPs serve many sites. Shown in grey. |
+| 4 | **Reverse DNS** | Usually the ISP's or CDN's name. A guess, shown in grey. |
+
+Sources 1–3 read packets with libpcap ([`DomainSniffer.swift`](Sources/AppNetMapCore/DomainSniffer.swift)). A kernel BPF filter passes only outgoing TCP data to port 443, QUIC long-header packets to port 443 (handshake only) and DNS responses. Only domain names are kept, in memory.
+
+### Blocking
+
+Rules are loaded into a dedicated `pf` anchor, `com.apple/appnetmap`. `/etc/pf.conf` is never modified.
+
+- `pf` works per IP, not per app, so **a blocked IP is blocked for the whole Mac**.
+- Rules stay active after you quit AppNetMap and are cleared on restart. The app offers to apply them again.
+- macOS asks for an administrator password each time the rules change.
+
+To remove all rules by hand:
 
 ```bash
 sudo pfctl -a com.apple/appnetmap -F rules
 ```
 
-## Giới hạn
+## Permissions
 
-- Lấy mẫu 2 giây một lần bằng `nettop`, nên kết nối rất ngắn có thể bị bỏ sót.
-- Kết nối mở trước khi app bắt đầu đọc gói tin không có SNI; khi đó app dùng DNS hoặc reverse DNS.
-- Trình duyệt dùng DNS qua HTTPS (vd. Chrome khi máy dùng DNS 8.8.8.8 hoặc 1.1.1.1) thì không thấy được câu trả lời DNS.
-- Trang dùng Encrypted Client Hello chỉ lộ tên công khai của CDN (vd. `cloudflare-ech.com`).
-- Chặn đúng từng app và thấy domain chính xác hơn cần Network Extension (tài khoản Apple Developer trả phí). Phần chặn nằm gọn trong `Sources/AppNetMapCore/Firewall.swift` để thay thế sau này.
+Reading packets requires access to `/dev/bpf*`. Like Wireshark's ChmodBPF, AppNetMap asks once for an administrator password and gives these devices to your user account until the next restart. While they are yours, **any program running as your user can capture packets too**. To take access back immediately:
+
+```bash
+sudo chown root /dev/bpf*
+```
+
+You can turn domain capture off in **Settings → Tên miền** (Domains). Without it, AppNetMap still works and falls back to reverse DNS.
+
+## Privacy
+
+- Everything stays on your Mac. History and the block list live in `~/Library/Application Support/AppNetMap/`.
+- The only network requests the app makes itself are reverse DNS lookups, sent to your Mac's DNS server. You can turn them off in Settings.
+- No analytics and no telemetry.
+
+## Limitations
+
+- Sampling every 2 seconds can miss very short connections.
+- Connections opened before packet capture started have no SNI; DNS or reverse DNS is used instead.
+- Browsers using DNS over HTTPS hide their DNS answers, so only SNI applies.
+- Sites using Encrypted Client Hello (ECH) only reveal the CDN's public name, such as `cloudflare-ech.com`.
+- Per-app blocking and fully accurate names would need a Network Extension, which requires a paid Apple Developer account. Blocking is isolated in [`Firewall.swift`](Sources/AppNetMapCore/Firewall.swift) so it can be replaced later.
+
+## Build from source
+
+Requirements: macOS 14 or later, Xcode 26 or later (to compile the Icon Composer icon), Python 3.
+
+1. Download the free [DB-IP Lite](https://db-ip.com/db/lite.php) databases, in CSV format, into `data/geoip-src/`:
+
+   ```bash
+   mkdir -p data/geoip-src && cd data/geoip-src
+   curl -LO https://download.db-ip.com/free/dbip-country-lite-$(date +%Y-%m).csv.gz
+   curl -LO https://download.db-ip.com/free/dbip-asn-lite-$(date +%Y-%m).csv.gz
+   cd ../..
+   ```
+
+2. Build and run:
+
+   ```bash
+   ./scripts/make-app.sh && open dist/AppNetMap.app
+   ```
+
+   The script converts the databases into `Resources/geoip.bin`, builds a release binary, compiles the icon with `actool`, and signs `dist/AppNetMap.app` ad hoc.
+
+3. Run the tests:
+
+   ```bash
+   swift test
+   ```
+
+   The live capture test is skipped until packet capture has been allowed in the app.
+
+To refresh the GeoIP data, download newer files, delete `Resources/geoip.bin` and build again.
+
+### Project layout
+
+| Path | Contents |
+|---|---|
+| `Sources/AppNetMapCore` | Monitoring, packet parsing (TLS, QUIC, DNS), GeoIP, history, firewall. No UI. |
+| `Sources/AppNetMap` | SwiftUI app. |
+| `Sources/CPcap` | System module map for libpcap. |
+| `Tests/AppNetMapCoreTests` | Unit tests, including RFC 9001 and RFC 9369 test vectors. |
+| `scripts/` | App bundle build, GeoIP and map conversion, icon rendering. |
+
+### App icon
+
+`swift scripts/make_icon.swift` renders `Resources/AppIcon.icon`, an Icon Composer document that macOS 26 and later display with Liquid Glass, and `Resources/AppIcon.icns` for macOS 14 and 15.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `swift test` before opening a pull request.
+
+## License
+
+AppNetMap is released under the [MIT License](LICENSE).
+
+### Third-party data
+
+- [IP Geolocation by DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Country borders from [Natural Earth](https://www.naturalearthdata.com) (public domain), via [world-atlas](https://github.com/topojson/world-atlas) 2.0.2.
