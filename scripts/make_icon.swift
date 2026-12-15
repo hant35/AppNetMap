@@ -178,4 +178,4 @@ iconutil.arguments = ["-c", "icns", iconset.path, "-o", root.appendingPathCompon
 try iconutil.run()
 iconutil.waitUntilExit()
 guard iconutil.terminationStatus == 0 else { fatalError("iconutil failed") }
-print("Đã tạo Resources/AppIcon.icon và Resources/AppIcon.icns")
+print("Wrote Resources/AppIcon.icon and Resources/AppIcon.icns")

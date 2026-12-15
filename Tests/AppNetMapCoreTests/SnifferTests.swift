@@ -88,12 +88,12 @@ final class SnifferTests: XCTestCase {
         }
     }
 
-    /// Runs only after access was granted (the app's "Cho phép" button), since that needs a password.
+    /// Runs only after access was granted (the app's "Allow…" button), since that needs a password.
     func testLiveCaptureSeesServerName() throws {
         let sniffer = DomainSniffer()
         sniffer.update(enabled: true, force: true)
         guard case .running(let interfaces) = sniffer.status, !interfaces.isEmpty else {
-            throw XCTSkip("Chưa có quyền đọc gói tin: \(sniffer.status)")
+            throw XCTSkip("No packet capture permission: \(sniffer.status)")
         }
         defer { sniffer.update(enabled: false) }
         Thread.sleep(forTimeInterval: 0.5)
@@ -114,7 +114,7 @@ final class SnifferTests: XCTestCase {
 /// Feeds a saved capture through the tracker: `ANM_PCAP=/path/file.pcap swift test --filter Offline`.
 final class OfflineCaptureTests: XCTestCase {
     func testOfflineCapture() throws {
-        guard let path = ProcessInfo.processInfo.environment["ANM_PCAP"] else { throw XCTSkip("ANM_PCAP chưa đặt") }
+        guard let path = ProcessInfo.processInfo.environment["ANM_PCAP"] else { throw XCTSkip("ANM_PCAP is not set") }
         var error = [CChar](repeating: 0, count: Int(PCAP_ERRBUF_SIZE))
         let handle = try XCTUnwrap(pcap_open_offline(path, &error), String(cString: error))
         defer { pcap_close(handle) }

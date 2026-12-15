@@ -28,7 +28,7 @@ public struct AlertRecord: Identifiable, Sendable {
 
 public struct StoreError: Error, LocalizedError {
     let message: String
-    public var errorDescription: String? { "Lỗi cơ sở dữ liệu: \(message)" }
+    public var errorDescription: String? { "Database error: \(message)" }
 }
 
 /// Local SQLite history. All access goes through one serial queue.
@@ -41,7 +41,7 @@ public final class HistoryStore: @unchecked Sendable {
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public init(path: String) throws {
-        guard sqlite3_open(path, &db) == SQLITE_OK else { throw StoreError(message: "không mở được \(path)") }
+        guard sqlite3_open(path, &db) == SQLITE_OK else { throw StoreError(message: "couldn't open \(path)") }
         sqlite3_busy_timeout(db, 2000)
         try run("PRAGMA journal_mode=WAL")
         try run("""

@@ -26,8 +26,8 @@ struct AlertRow: View {
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: Theme.Space.m)
-            Text(alert.date, format: .dateTime.hour().minute()).font(.callout).monospacedDigit().foregroundStyle(.secondary)
-                .help(alert.date.formatted(date: .complete, time: .standard))
+            Text(alert.date.formatted(Date.FormatStyle(locale: Format.locale).hour().minute())).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                .help(alert.date.formatted(Date.FormatStyle(date: .complete, time: .standard, locale: Format.locale)))
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)
@@ -58,30 +58,30 @@ struct AlertsView: View {
         .listStyle(.inset(alternatesRowBackgrounds: false))
         .overlay {
             if model.alerts.isEmpty {
-                ContentUnavailableView("Chưa có cảnh báo", systemImage: "bell.slash",
-                                       description: Text("Mỗi app được theo dõi 10 phút để học các đích quen thuộc. Sau đó, quốc gia hoặc tên miền mới sẽ hiện ở đây."))
+                ContentUnavailableView("No Alerts", systemImage: "bell.slash",
+                                       description: Text("Each app is watched for 10 minutes to learn where it usually connects. After that, new countries and domains appear here."))
             }
         }
-        .navigationTitle("Cảnh báo")
-        .navigationSubtitle(model.alerts.isEmpty ? "" : "\(model.alerts.count) cảnh báo")
+        .navigationTitle("Alerts")
+        .navigationSubtitle(model.alerts.isEmpty ? "" : Format.count(model.alerts.count, "alert"))
         .toolbar {
             ToolbarItem {
-                Button { confirmClear = true } label: { Label("Xoá tất cả", systemImage: "trash") }
-                    .disabled(model.alerts.isEmpty).help("Xoá tất cả cảnh báo")
+                Button { confirmClear = true } label: { Label("Clear All", systemImage: "trash") }
+                    .disabled(model.alerts.isEmpty).help("Clear all alerts")
             }
         }
-        .confirmationDialog("Xoá tất cả cảnh báo?", isPresented: $confirmClear) {
-            Button("Xoá", role: .destructive) { model.clearAlerts() }
-        } message: { Text("Các đích đã thấy vẫn được nhớ, nên chúng sẽ không báo lại.") }
+        .confirmationDialog("Clear all alerts?", isPresented: $confirmClear) {
+            Button("Clear", role: .destructive) { model.clearAlerts() }
+        } message: { Text("Destinations already seen are remembered, so they won't alert again.") }
         .onAppear { model.markAlertsRead() }
         .onChange(of: model.alerts.count) { model.markAlertsRead() }
     }
 
     private func title(for day: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "Hôm nay" }
-        if calendar.isDateInYesterday(day) { return "Hôm qua" }
-        return day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        if calendar.isDateInToday(day) { return "Today" }
+        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(Date.FormatStyle(locale: Format.locale).weekday(.wide).day().month(.wide))
     }
 }
 
@@ -95,8 +95,8 @@ struct BlockedView: View {
                 Section {
                     ForEach(model.firewall.entries.sorted { $0.date > $1.date }) { BlockedRow(entry: $0) }
                 } header: {
-                    Callout(style: .info, title: "Chặn cho cả máy, theo địa chỉ IP",
-                            message: "pf không phân biệt app. Quy tắc còn hiệu lực khi thoát AppNetMap và mất khi khởi động lại máy.")
+                    Callout(style: .info, title: "Blocked for the whole Mac, by IP address",
+                            message: "pf can't tell apps apart. Rules stay active after you quit AppNetMap and are cleared when the Mac restarts.")
                         .textCase(nil).foregroundStyle(.primary)
                         .padding(.bottom, Theme.Space.s)
                 }
@@ -105,21 +105,21 @@ struct BlockedView: View {
         .listStyle(.inset(alternatesRowBackgrounds: true))
         .overlay {
             if model.firewall.entries.isEmpty {
-                ContentUnavailableView("Chưa chặn IP nào", systemImage: "hand.raised.slash",
-                                       description: Text("Chọn một app, rồi bấm Chặn ở kết nối muốn dừng."))
+                ContentUnavailableView("No Blocked IPs", systemImage: "hand.raised.slash",
+                                       description: Text("Select an app, then click Block next to the connection you want to stop."))
             }
         }
-        .navigationTitle("Đang chặn")
-        .navigationSubtitle(model.firewall.entries.isEmpty ? "" : "\(model.firewall.wantedIPs.count) địa chỉ IP")
+        .navigationTitle("Blocked")
+        .navigationSubtitle(model.firewall.entries.isEmpty ? "" : Format.count(model.firewall.wantedIPs.count, "IP address", "IP addresses"))
         .toolbar {
             ToolbarItem {
-                Button { confirmClear = true } label: { Label("Bỏ chặn tất cả", systemImage: "hand.raised.slash") }
-                    .disabled(model.firewall.entries.isEmpty || model.isApplying).help("Bỏ chặn tất cả")
+                Button { confirmClear = true } label: { Label("Unblock All", systemImage: "hand.raised.slash") }
+                    .disabled(model.firewall.entries.isEmpty || model.isApplying).help("Unblock all")
             }
         }
-        .confirmationDialog("Bỏ chặn tất cả \(model.firewall.wantedIPs.count) địa chỉ IP?", isPresented: $confirmClear) {
-            Button("Bỏ chặn tất cả") { model.unblockAll() }
-        } message: { Text("macOS sẽ hỏi mật khẩu quản trị.") }
+        .confirmationDialog("Unblock all \(Format.count(model.firewall.wantedIPs.count, "IP address", "IP addresses"))?", isPresented: $confirmClear) {
+            Button("Unblock All") { model.unblockAll() }
+        } message: { Text("macOS will ask for an administrator password.") }
     }
 }
 
@@ -141,14 +141,14 @@ private struct BlockedRow: View {
                 }
                 HStack(spacing: Theme.Space.xs) {
                     AppIcon(path: entry.appKey, size: 14)
-                    Text("Chặn từ \(entry.appName) · \(entry.date.formatted(.dateTime.day().month().hour().minute()))")
+                    Text("Blocked from \(entry.appName) · \(Format.shortDate(entry.date))")
                 }
                 .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: Theme.Space.m)
-            if model.isBlocked(entry.ip) { StatusBadge(text: "Đang chặn", kind: .negative) }
-            else { StatusBadge(text: "Chưa hiệu lực", kind: .warning) }
-            Button("Bỏ chặn") { model.unblock(ip: entry.ip) }.buttonStyle(.bordered).disabled(model.isApplying)
+            if model.isBlocked(entry.ip) { StatusBadge(text: "Blocked", kind: .negative) }
+            else { StatusBadge(text: "Not active", kind: .warning) }
+            Button("Unblock") { model.unblock(ip: entry.ip) }.buttonStyle(.bordered).disabled(model.isApplying)
         }
         .padding(.vertical, Theme.Space.xs)
         .accessibilityElement(children: .combine)

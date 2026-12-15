@@ -97,7 +97,7 @@ public struct FlowTracker {
 public enum SnifferError: Error, LocalizedError {
     case failed(String)
     public var errorDescription: String? {
-        switch self { case .failed(let text): return "Không cấp được quyền đọc gói tin: \(text)" }
+        switch self { case .failed(let text): return "Couldn't get access to capture packets: \(text)" }
     }
 }
 
@@ -209,7 +209,7 @@ public final class DomainSniffer: @unchecked Sendable {
         let output: String
         do {
             output = try Firewall.runAsAdmin("/usr/sbin/chown \(getuid()) /dev/bpf* && echo ANM_OK",
-                                             prompt: "AppNetMap cần quyền quản trị để đọc tên miền trong gói tin mạng (đến lần khởi động lại).")
+                                             prompt: "AppNetMap needs administrator access to read domain names from network packets (until the next restart).")
         } catch FirewallError.failed(let text) { throw SnifferError.failed(text) }
         guard output.contains("ANM_OK") else { throw SnifferError.failed(output) }
     }

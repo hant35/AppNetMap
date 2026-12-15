@@ -19,7 +19,7 @@ struct ConnectionRow: Identifiable, Sendable {
     var rate: Double { rateIn + rateOut }
     var total: UInt64 { bytesIn + bytesOut }
     var hostHelp: String {
-        guard let host, let hostSource else { return "Không tra được tên máy" }
+        guard let host, let hostSource else { return "No host name found" }
         return "\(host)\n\(hostSource.explanation)"
     }
 }
@@ -33,10 +33,10 @@ enum HostSource: Sendable {
     var isGuess: Bool { self == .tlsSameAddress || self == .reverseDNS }
     var explanation: String {
         switch self {
-        case .tls: return "Tên app gửi khi mở kết nối HTTPS này (SNI)."
-        case .tlsSameAddress: return "Đoán: kết nối này mở trước khi app đọc gói tin, đây là tên của một kết nối HTTPS khác tới cùng IP. Nhiều trang có thể dùng chung một IP."
-        case .dns: return "Tên app đã hỏi DNS và nhận về IP này."
-        case .reverseDNS: return "Tên của IP theo reverse DNS, thường là nhà mạng hoặc CDN, không phải trang app mở."
+        case .tls: return "The name the app sent when it opened this HTTPS connection (SNI)."
+        case .tlsSameAddress: return "Guess: this connection opened before packet capture started, so this is the name from another HTTPS connection to the same IP. Many sites can share one IP."
+        case .dns: return "The name the app looked up in DNS and got this IP for."
+        case .reverseDNS: return "The IP's own name from reverse DNS. Usually the ISP or CDN, not the site the app opened."
         }
     }
 }

@@ -25,9 +25,9 @@ public enum FirewallError: Error, LocalizedError, Equatable {
     case cancelled, missingAnchor, failed(String)
     public var errorDescription: String? {
         switch self {
-        case .cancelled: return "Bạn đã huỷ nhập mật khẩu quản trị. Chưa có gì thay đổi."
-        case .missingAnchor: return "Cấu hình pf trên máy này không có anchor com.apple/*, nên quy tắc chặn sẽ không có tác dụng. Chưa có gì thay đổi."
-        case .failed(let text): return "pf báo lỗi: \(text)"
+        case .cancelled: return "You cancelled the administrator password prompt. Nothing was changed."
+        case .missingAnchor: return "This Mac's pf configuration has no com.apple/* anchor, so block rules would have no effect. Nothing was changed."
+        case .failed(let text): return "pf reported an error: \(text)"
         }
     }
 }
@@ -92,7 +92,7 @@ public enum Firewall {
     }
 
     /// Runs `script` as root behind macOS's own password dialog. `script` must contain no untrusted text.
-    static func runAsAdmin(_ script: String, prompt: String = "AppNetMap cần quyền quản trị để cập nhật danh sách IP bị chặn.") throws -> String {
+    static func runAsAdmin(_ script: String, prompt: String = "AppNetMap needs administrator access to update the list of blocked IPs.") throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         process.arguments = [

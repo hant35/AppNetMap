@@ -2,7 +2,7 @@ import Foundation
 
 public enum Countries {
     public static func name(_ code: String) -> String {
-        Locale(identifier: "vi_VN").localizedString(forRegionCode: code) ?? code
+        Locale(identifier: "en_US").localizedString(forRegionCode: code) ?? code
     }
 
     public static func flag(_ code: String) -> String {

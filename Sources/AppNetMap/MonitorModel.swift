@@ -60,7 +60,7 @@ final class MonitorModel {
                 let saved = try JSONDecoder().decode(Saved.self, from: Data(contentsOf: saveFile))
                 firewall = saved.firewall
                 blockedApps = saved.blockedApps
-            } catch { errorMessage = "Không đọc được danh sách chặn đã lưu: \(error.localizedDescription)" }
+            } catch { errorMessage = "Couldn't read the saved block list: \(error.localizedDescription)" }
         }
         engine = Engine(store: store, geo: geo)
     }
@@ -136,8 +136,8 @@ final class MonitorModel {
 
     func describe(_ alert: AlertRecord) -> String {
         switch alert.kind {
-        case .country: return "Lần đầu kết nối tới \(Countries.flag(alert.value)) \(Countries.name(alert.value))"
-        case .domain: return "Lần đầu kết nối tới \(alert.value)"
+        case .country: return "First connection to \(Countries.flag(alert.value)) \(Countries.name(alert.value))"
+        case .domain: return "First connection to \(alert.value)"
         }
     }
 
@@ -170,13 +170,13 @@ final class MonitorModel {
 
     func requestBlock(_ row: ConnectionRow, app: AppIdentity) {
         let name = row.host ?? row.organization
-        propose(title: "Chặn \(row.address)\(name.map { " (\($0))" } ?? "")?", rows: [row], app: app, whole: false)
+        propose(title: "Block \(row.address)\(name.map { " (\($0))" } ?? "")?", rows: [row], app: app, whole: false)
     }
 
     func requestBlockAll(_ app: AppRow) {
         let rows = unblockedAddresses(of: app)
         guard !rows.isEmpty else { return }
-        propose(title: "Chặn \(rows.count) địa chỉ IP mà \(app.identity.name) đang dùng?", rows: rows, app: app.identity, whole: true)
+        propose(title: "Block the \(Format.count(rows.count, "IP address", "IP addresses")) \(app.identity.name) is using?", rows: rows, app: app.identity, whole: true)
     }
 
     private func propose(title: String, rows: [ConnectionRow], app: AppIdentity, whole: Bool) {
@@ -248,6 +248,6 @@ final class MonitorModel {
         do {
             try JSONEncoder().encode(Saved(firewall: firewall, blockedApps: blockedApps))
                 .write(to: folder.appending(path: "firewall.json"), options: .atomic)
-        } catch { errorMessage = "Không lưu được danh sách chặn: \(error.localizedDescription)" }
+        } catch { errorMessage = "Couldn't save the block list: \(error.localizedDescription)" }
     }
 }

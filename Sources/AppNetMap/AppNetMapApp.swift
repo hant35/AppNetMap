@@ -13,10 +13,11 @@ struct AppNetMapApp: App {
                 .environment(model)
                 .frame(minWidth: 1000, minHeight: 640)
                 .tint(Theme.accent)
+                .environment(\.locale, Format.locale)
                 .task { Appearance.apply(); delegate.model = model; await model.start() }
         }
         .defaultSize(width: 1240, height: 780)
-        Settings { SettingsView().environment(model).tint(Theme.accent) }
+        Settings { SettingsView().environment(model).tint(Theme.accent).environment(\.locale, Format.locale) }
     }
 }
 
@@ -33,9 +34,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct SettingsView: View {
     var body: some View {
         TabView {
-            GeneralSettings().tabItem { Label("Chung", systemImage: "gearshape") }
-            DomainSettings().tabItem { Label("Tên miền", systemImage: "network.badge.shield.half.filled") }
-            NotificationSettings().tabItem { Label("Thông báo", systemImage: "bell.badge") }
+            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
+            DomainSettings().tabItem { Label("Domains", systemImage: "network.badge.shield.half.filled") }
+            NotificationSettings().tabItem { Label("Notifications", systemImage: "bell.badge") }
         }
         .frame(width: 540)
     }
@@ -54,23 +55,23 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Giao diện", selection: $appearance) {
-                    Text("Theo hệ thống").tag("system")
-                    Text("Sáng").tag("light")
-                    Text("Tối").tag("dark")
+                Picker("Appearance", selection: $appearance) {
+                    Text("System").tag("system")
+                    Text("Light").tag("light")
+                    Text("Dark").tag("dark")
                 }
                 .onChange(of: appearance) { Appearance.apply($1) }
             }
             Section {
-                Picker("Giữ lịch sử kết nối", selection: $retentionDays) {
-                    ForEach([7, 30, 90, 365], id: \.self) { Text("\($0) ngày").tag($0) }
+                Picker("Keep connection history for", selection: $retentionDays) {
+                    ForEach([7, 30, 90, 365], id: \.self) { Text("\($0) days").tag($0) }
                 }
             } footer: {
-                FooterText("Áp dụng ở lần mở app kế tiếp. Lịch sử và danh sách chặn chỉ lưu trên máy này, trong ~/Library/Application Support/AppNetMap.")
+                FooterText("Takes effect the next time AppNetMap opens. History and the block list are stored only on this Mac, in ~/Library/Application Support/AppNetMap.")
             }
-            Section("Dữ liệu") {
-                LabeledContent("Vị trí IP") { Link("IP Geolocation by DB-IP", destination: URL(string: "https://db-ip.com")!) }
-                LabeledContent("Bản đồ", value: "Natural Earth")
+            Section("Data") {
+                LabeledContent("IP locations") { Link("IP Geolocation by DB-IP", destination: URL(string: "https://db-ip.com")!) }
+                LabeledContent("Map", value: "Natural Earth")
             }
         }
         .formStyle(.grouped)
@@ -87,32 +88,32 @@ private struct DomainSettings: View {
         Form {
             Section {
                 Toggle(isOn: Binding(get: { sniffDomains }, set: { model.setSniffing($0) })) {
-                    Text("Đọc tên miền từ gói tin")
-                    Text("SNI trong TLS và QUIC, câu trả lời DNS").foregroundStyle(.secondary)
+                    Text("Read domain names from packets")
+                    Text("SNI in TLS and QUIC, DNS answers").foregroundStyle(.secondary)
                 }
                 if sniffDomains {
-                    LabeledContent("Trạng thái") {
+                    LabeledContent("Status") {
                         HStack(spacing: Theme.Space.s) {
                             StatusBadge(text: statusText, kind: statusKind)
                             if model.sniffStatus == .needsPermission {
-                                Button("Cho phép…") { model.grantSniffing() }.disabled(model.isGranting)
+                                Button("Allow…") { model.grantSniffing() }.disabled(model.isGranting)
                             }
                         }
                     }
                     if case .running(let interfaces) = model.sniffStatus, !interfaces.isEmpty {
-                        LabeledContent("Giao diện mạng", value: interfaces.joined(separator: ", "))
+                        LabeledContent("Interfaces", value: interfaces.joined(separator: ", "))
                     }
                 }
             } footer: {
-                FooterText("Thấy đúng trang app mở thay vì tên nhà mạng. Chỉ đọc gói mở kết nối và câu trả lời DNS; tên miền chỉ giữ trong bộ nhớ. Cần mật khẩu quản trị một lần sau mỗi lần khởi động máy; trong thời gian đó, các chương trình khác chạy dưới tài khoản của bạn cũng đọc được gói tin.")
+                FooterText("Shows the sites apps really open instead of the ISP's name. Only connection handshakes and DNS answers are read, and domain names are kept in memory only. Needs an administrator password once after each restart; until the next restart, other programs running as your user can also capture packets.")
             }
             Section {
                 Toggle(isOn: $reverseDNS) {
-                    Text("Tra tên của IP (reverse DNS)")
-                    Text("Dùng khi không đọc được tên miền").foregroundStyle(.secondary)
+                    Text("Look up IP names (reverse DNS)")
+                    Text("Used when no domain name was captured").foregroundStyle(.secondary)
                 }
             } footer: {
-                FooterText("Các IP được hỏi qua máy chủ DNS mà máy bạn đang dùng.")
+                FooterText("IPs are looked up through the DNS server your Mac uses.")
             }
         }
         .formStyle(.grouped)
@@ -121,10 +122,10 @@ private struct DomainSettings: View {
 
     private var statusText: String {
         switch model.sniffStatus {
-        case .off: return "Đang tắt"
-        case .needsPermission: return "Chưa có quyền"
-        case .running(let interfaces): return interfaces.isEmpty ? "Chưa có mạng" : "Đang hoạt động"
-        case .failed: return "Lỗi"
+        case .off: return "Off"
+        case .needsPermission: return "Not allowed"
+        case .running(let interfaces): return interfaces.isEmpty ? "No network" : "Active"
+        case .failed: return "Error"
         }
     }
 
@@ -144,12 +145,12 @@ private struct NotificationSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Quốc gia mới", isOn: $notifyCountry)
-                Toggle("Tên miền mới", isOn: $notifyDomain)
+                Toggle("New country", isOn: $notifyCountry)
+                Toggle("New domain", isOn: $notifyDomain)
             } header: {
-                Text("Báo khi một app lần đầu kết nối tới")
+                Text("Notify when an app first connects to a")
             } footer: {
-                FooterText("Mỗi app được theo dõi 10 phút đầu để học các đích quen thuộc, trong lúc đó không báo. Cảnh báo luôn có trong mục Cảnh báo, kể cả khi tắt thông báo.")
+                FooterText("Each app is watched for its first 10 minutes to learn where it usually connects, without notifying. Alerts always appear under Alerts, even with notifications off.")
             }
         }
         .formStyle(.grouped)

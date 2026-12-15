@@ -30,7 +30,7 @@ public struct NetworkSample: Sendable {
 public enum NettopError: Error, LocalizedError {
     case failed(Int32)
     public var errorDescription: String? {
-        switch self { case .failed(let code): return "nettop kết thúc với mã lỗi \(code)" }
+        switch self { case .failed(let code): return "nettop exited with code \(code)" }
     }
 }
 

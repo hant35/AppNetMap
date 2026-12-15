@@ -32,10 +32,6 @@
 - **History** of past connections, kept on your Mac for a period you choose.
 - Native SwiftUI interface with light and dark appearance.
 
-![App detail: header with block button, totals and the connection table](docs/app-detail.png)
-
-> The interface is currently in Vietnamese. Translations are welcome.
-
 ## Install
 
 1. Download `AppNetMap-<version>-macOS-arm64.zip` from [Releases](https://github.com/hant35/AppNetMap/releases/latest).
@@ -46,7 +42,7 @@
    xattr -dr com.apple.quarantine /Applications/AppNetMap.app
    ```
 
-4. To see domain names, click **Cho phép…** (Allow…) in the app and enter an administrator password. See [Permissions](#permissions).
+4. To see domain names, click **Allow…** in the app and enter an administrator password. See [Permissions](#permissions).
 
 **Requirements:** macOS 14 Sonoma or later on Apple silicon. Intel Macs can [build from source](#build-from-source).
 
@@ -91,7 +87,7 @@ Reading packets requires access to `/dev/bpf*`. Like Wireshark's ChmodBPF, AppNe
 sudo chown root /dev/bpf*
 ```
 
-You can turn domain capture off in **Settings → Tên miền** (Domains). Without it, AppNetMap still works and falls back to reverse DNS.
+You can turn domain capture off in **Settings → Domains**. Without it, AppNetMap still works and falls back to reverse DNS.
 
 ## Privacy
 

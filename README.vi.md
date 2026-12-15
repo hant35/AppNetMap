@@ -2,7 +2,7 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Ứng dụng macOS cho biết mỗi app đang kết nối tới đâu (IP, tên máy, tổ chức, quốc gia), dùng bao nhiêu dữ liệu, và cho phép chặn IP.
+Ứng dụng macOS (giao diện tiếng Anh) cho biết mỗi app đang kết nối tới đâu (IP, tên máy, tổ chức, quốc gia), dùng bao nhiêu dữ liệu, và cho phép chặn IP.
 
 ## Build và chạy
 
@@ -41,7 +41,7 @@ sudo chown root /dev/bpf*
 App nạp quy tắc `pf` vào anchor riêng `com.apple/appnetmap`, không sửa `/etc/pf.conf`. macOS hỏi mật khẩu quản trị mỗi lần thay đổi.
 
 - `pf` không phân biệt app: IP bị chặn sẽ bị chặn cho **cả máy**.
-- "Chặn tất cả" chặn các IP internet app đang dùng. App chuyển sang IP khác thì phải bấm "Chặn thêm".
+- "Block All" chặn các IP internet app đang dùng. App chuyển sang IP khác thì phải bấm "Block More".
 - Quy tắc còn hiệu lực sau khi thoát app, mất khi khởi động lại máy; app sẽ nhắc áp dụng lại.
 
 Gỡ quy tắc bằng tay nếu cần:

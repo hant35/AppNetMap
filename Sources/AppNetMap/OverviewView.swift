@@ -16,20 +16,20 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
                 LazyVGrid(columns: .tiles(5), spacing: Theme.Space.m) {
-                    StatTile(title: "Tải xuống", value: Format.rate(down), systemImage: "arrow.down", tint: Theme.download,
-                             detail: "\(Format.bytes(model.apps.reduce(0) { $0 + $1.sessionIn })) từ khi mở")
-                    StatTile(title: "Tải lên", value: Format.rate(up), systemImage: "arrow.up", tint: Theme.upload,
-                             detail: "\(Format.bytes(model.apps.reduce(0) { $0 + $1.sessionOut })) từ khi mở")
-                    StatTile(title: "Ứng dụng", value: "\(active.count)", systemImage: "app.connected.to.app.below.fill",
-                             detail: "\(model.apps.count) đang chạy")
-                    StatTile(title: "Kết nối", value: "\(connections.count)", systemImage: "point.3.connected.trianglepath.dotted",
-                             detail: "\(Set(connections.map(\.address)).count) địa chỉ IP")
-                    StatTile(title: "Quốc gia", value: "\(countries.count)", systemImage: "globe.asia.australia",
+                    StatTile(title: "Download", value: Format.rate(down), systemImage: "arrow.down", tint: Theme.download,
+                             detail: "\(Format.bytes(model.apps.reduce(0) { $0 + $1.sessionIn })) since launch")
+                    StatTile(title: "Upload", value: Format.rate(up), systemImage: "arrow.up", tint: Theme.upload,
+                             detail: "\(Format.bytes(model.apps.reduce(0) { $0 + $1.sessionOut })) since launch")
+                    StatTile(title: "Apps", value: "\(active.count)", systemImage: "app.connected.to.app.below.fill",
+                             detail: "\(model.apps.count) running")
+                    StatTile(title: "Connections", value: "\(connections.count)", systemImage: "point.3.connected.trianglepath.dotted",
+                             detail: Format.count(Set(connections.map(\.address)).count, "IP address", "IP addresses"))
+                    StatTile(title: "Countries", value: "\(countries.count)", systemImage: "globe.asia.australia",
                              detail: topCountry(connections))
                 }
 
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    CardHeader(title: "Bản đồ kết nối", systemImage: "map")
+                    CardHeader(title: "Connection Map", systemImage: "map")
                     CountryMap(connections: connections).frame(minHeight: 320, idealHeight: 380)
                 }
                 .card()
@@ -45,15 +45,15 @@ struct OverviewView: View {
             .frame(maxWidth: 1400)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle("Tổng quan")
-        .navigationSubtitle("\(active.count) app · \(connections.count) kết nối")
+        .navigationTitle("Overview")
+        .navigationSubtitle("\(Format.count(active.count, "app")) · \(Format.count(connections.count, "connection"))")
         .animation(.easeOut(duration: 0.2), value: connections.count)
     }
 
     private func topCountry(_ connections: [ConnectionRow]) -> String? {
         let counts = Dictionary(grouping: connections.compactMap(\.country), by: { $0 }).mapValues(\.count)
         guard let top = counts.max(by: { $0.value < $1.value }) else { return nil }
-        return "\(Countries.flag(top.key)) \(Countries.name(top.key)) nhiều nhất"
+        return "\(Countries.flag(top.key)) \(Countries.name(top.key))"
     }
 
     // MARK: Cards
@@ -63,9 +63,9 @@ struct OverviewView: View {
             .sorted { $0.sessionIn + $0.sessionOut > $1.sessionIn + $1.sessionOut }.prefix(6)
         let most = Double(ranked.first.map { $0.sessionIn + $0.sessionOut } ?? 1)
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            CardHeader(title: "Dùng mạng nhiều nhất", systemImage: "chart.bar.xaxis")
+            CardHeader(title: "Top Apps by Traffic", systemImage: "chart.bar.xaxis")
             if ranked.isEmpty {
-                placeholder("Chưa có dữ liệu", "Số liệu tính từ lúc mở app.")
+                placeholder("No Data Yet", "Totals count from when AppNetMap opened.")
             } else {
                 ForEach(ranked) { app in
                     Button { selection = .app(app.id) } label: {
@@ -85,7 +85,7 @@ struct OverviewView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(app.identity.name), \(Format.bytes(app.sessionIn + app.sessionOut))")
-                    .accessibilityHint("Mở chi tiết")
+                    .accessibilityHint("Shows details")
                 }
             }
         }
@@ -101,12 +101,12 @@ struct OverviewView: View {
             .sorted { ($0.connections, $0.bytes) > ($1.connections, $1.bytes) }.prefix(6)
         let most = Double(ranked.first?.connections ?? 1)
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            CardHeader(title: "Tên miền đang dùng", systemImage: "link")
+            CardHeader(title: "Domains in Use", systemImage: "link")
             if ranked.isEmpty {
                 if case .running = model.sniffStatus {
-                    placeholder("Chưa có tên miền", "Tên miền hiện khi app mở kết nối mới.")
+                    placeholder("No Domains Yet", "Domains appear when apps open new connections.")
                 } else {
-                    placeholder("Chưa có tên miền", "Bật đọc tên miền từ gói tin trong Cài đặt để thấy trang app mở.")
+                    placeholder("No Domains Yet", "Turn on domain capture in Settings to see the sites apps open.")
                 }
             } else {
                 ForEach(ranked) { domain in
@@ -114,7 +114,7 @@ struct OverviewView: View {
                         HStack {
                             Text(domain.name).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                             Spacer()
-                            Text("\(domain.connections) kết nối").monospacedDigit().foregroundStyle(.secondary)
+                            Text(Format.count(domain.connections, "connection")).monospacedDigit().foregroundStyle(.secondary)
                         }
                         ShareBar(fraction: Double(domain.connections) / most, tint: Theme.navy)
                     }
@@ -128,11 +128,11 @@ struct OverviewView: View {
 
     private var recentAlerts: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            CardHeader(title: "Cảnh báo gần đây", systemImage: "bell") {
-                if !model.alerts.isEmpty { Button("Xem tất cả") { selection = .alerts }.buttonStyle(.link) }
+            CardHeader(title: "Recent Alerts", systemImage: "bell") {
+                if !model.alerts.isEmpty { Button("Show All") { selection = .alerts }.buttonStyle(.link) }
             }
             if model.alerts.isEmpty {
-                placeholder("Chưa có cảnh báo", "Sau 10 phút học thói quen của mỗi app, đích mới sẽ hiện ở đây.")
+                placeholder("No Alerts", "After learning each app's habits for 10 minutes, new destinations appear here.")
             } else {
                 ForEach(model.alerts.prefix(4)) { AlertRow(alert: $0) }
             }

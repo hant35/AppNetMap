@@ -66,16 +66,16 @@ struct CountryMap: View {
                         .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                         .scaleEffect(focused == m.id ? 1.12 : 1)
                         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: focused)
-                        .help("\(Countries.name(m.item.code)): \(m.item.count) kết nối")
+                        .help("\(Countries.name(m.item.code)): \(Format.count(m.item.count, "connection"))")
                         .position(m.label)
                         .onHover { focused = $0 ? m.id : nil }
-                        .accessibilityLabel("\(Countries.name(m.item.code)): \(m.item.count) kết nối")
+                        .accessibilityLabel("\(Countries.name(m.item.code)): \(Format.count(m.item.count, "connection"))")
                     }
                 }
             }
             .frame(minHeight: 220)
             if items.isEmpty {
-                Text("Chưa có kết nối ra internet").font(.callout).foregroundStyle(.secondary)
+                Text("No internet connections yet").font(.callout).foregroundStyle(.secondary)
             } else {
                 FlowLayout(spacing: Theme.Space.s) {
                     ForEach(items) { item in
@@ -92,7 +92,7 @@ struct CountryMap: View {
                     }
                 }
             }
-            Text("Vị trí theo dữ liệu đăng ký IP (DB-IP), có thể khác vị trí thật với CDN. Điểm đánh dấu đặt ở giữa quốc gia.")
+            Text("Locations come from IP registration data (DB-IP) and can differ from where CDN servers really are. Markers sit at the centre of each country.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

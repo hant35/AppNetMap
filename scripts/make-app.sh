@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 if [[ ! -f Resources/geoip.bin ]]; then
   src=(data/geoip-src/dbip-country-lite-*.csv.gz(NOn[1]) data/geoip-src/dbip-asn-lite-*.csv.gz(NOn[1]))
   if (( ${#src} != 2 )); then
-    echo "Thiếu dữ liệu GeoIP. Xem README.md để tải 2 file DB-IP Lite vào data/geoip-src/." >&2
+    echo "GeoIP data is missing. See README.md to download the two DB-IP Lite files into data/geoip-src/." >&2
     exit 1
   fi
   python3 -I scripts/build_geoip.py $src Resources/geoip.bin
@@ -27,4 +27,4 @@ xcrun actool Resources/AppIcon.icon --compile "$icons" --platform macosx --minim
 cp "$icons/Assets.car" "$app/Contents/Resources/"
 rm -rf "$icons"
 codesign --force --sign - "$app"
-echo "Đã tạo $app"
+echo "Built $app"

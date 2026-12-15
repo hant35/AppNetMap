@@ -35,9 +35,14 @@ enum Theme {
 }
 
 enum Format {
-    static func bytes(_ value: UInt64) -> String { Int64(clamping: value).formatted(.byteCount(style: .file, spellsOutZero: false)) }
+    /// The interface is in English, so numbers and dates use English with the user's region.
+    static let locale = Locale(identifier: "en_" + (Locale.current.region?.identifier ?? "US"))
+    static func bytes(_ value: UInt64) -> String { Int64(clamping: value).formatted(.byteCount(style: .file, spellsOutZero: false).locale(locale)) }
     static func rate(_ value: Double) -> String { value < 1 ? "–" : bytes(UInt64(value)) + "/s" }
-    static func relative(_ date: Date) -> String { date.formatted(.relative(presentation: .named)) }
+    static func relative(_ date: Date) -> String { date.formatted(Date.RelativeFormatStyle(presentation: .named, locale: locale)) }
+    static func shortDate(_ date: Date) -> String { date.formatted(Date.FormatStyle(locale: locale).day().month().hour().minute()) }
+    /// "1 connection", "3 connections".
+    static func count(_ n: Int, _ noun: String, _ plural: String? = nil) -> String { "\(n) " + (n == 1 ? noun : plural ?? noun + "s") }
 }
 
 @MainActor enum Icons {
@@ -153,7 +158,7 @@ struct RatePair: View {
 
     var body: some View {
         if down < 1 && up < 1 {
-            Text("–").font(font).foregroundStyle(.tertiary).accessibilityLabel("Không truyền dữ liệu")
+            Text("–").font(font).foregroundStyle(.tertiary).accessibilityLabel("No traffic")
         } else {
             pair
         }
@@ -167,7 +172,7 @@ struct RatePair: View {
         .labelStyle(CompactLabel())
         .font(font).monospacedDigit()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Tải xuống \(Format.rate(down)), tải lên \(Format.rate(up))")
+        .accessibilityLabel("Download \(Format.rate(down)), upload \(Format.rate(up))")
     }
 }
 
@@ -258,10 +263,10 @@ extension ConnectionRow {
 
     var stateText: String {
         switch state {
-        case "Established": return "Đang mở"
-        case "SynSent": return "Đang kết nối"
-        case "CloseWait", "FinWait1", "FinWait2", "TimeWait", "LastAck", "Closing": return "Đang đóng"
-        case "Listen": return "Đang nghe"
+        case "Established": return "Open"
+        case "SynSent": return "Connecting"
+        case "CloseWait", "FinWait1", "FinWait2", "TimeWait", "LastAck", "Closing": return "Closing"
+        case "Listen": return "Listening"
         case "": return proto == "UDP" ? "UDP" : "–"
         default: return state
         }
@@ -277,11 +282,11 @@ extension ConnectionRow {
 
     var scopeName: String {
         switch ip.scope {
-        case .loopback: return "Trong máy này"
-        case .privateNetwork: return "Mạng nội bộ"
-        case .linkLocal: return "Thiết bị lân cận"
+        case .loopback: return "This Mac"
+        case .privateNetwork: return "Local network"
+        case .linkLocal: return "Nearby device"
         case .multicast: return "Multicast"
-        default: return "Không rõ"
+        default: return "Unknown"
         }
     }
 
