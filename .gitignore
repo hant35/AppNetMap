@@ -1,0 +1,7 @@
+.build/
+dist/
+data/geoip-src/
+Resources/geoip.bin
+.DS_Store
+.claude/settings.local.json
+*.pcap
